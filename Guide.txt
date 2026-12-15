@@ -1,0 +1,6 @@
+爆爆狸大冒险 V7
+电脑单机：双击 BoomV7.html。
+手机游玩：Mac 与手机连接同一可信 Wi-Fi，解压后在该目录打开终端，执行 python3 server7.py（需 Python 3.8+，无需 pip 安装）。也可双击 Play.command。
+允许 Python 接收局域网连接后，用手机相机扫描自动打开的二维码。若未自动打开，双击 Scan.html。也能直接输入终端打印的完整地址。
+如果使用有线网或多个网卡，执行 python3 server7.py 192.168.1.25 ，将示例地址替换为 Mac Wi-Fi 的实际 IPv4 地址。
+仅共享游戏页面。请勿转发带随机路径的临时地址。终端按 Control+C 停止服务。访客 Wi-Fi 可能禁止设备互访。
