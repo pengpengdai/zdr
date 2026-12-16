@@ -80,11 +80,13 @@ function help(){dialog('<h1>冒险手册</h1><p style="text-align:left">🕹 把
 function skills(){dialog('<h1>我的强化</h1><p>'+(cards.map((c,i)=>s.b[i]?c+' × '+s.b[i]:'').filter(Boolean).join('<br>')||'通关后可选择强化')+'</p>'+btn('继续冒险','resume()','primary'))}
 function pauseGame(){if(run)dialog('<div class=art>😴</div><h1>冒险暂停</h1><p>'+desc[s.m]+'</p>'+btn('继续冒险','resume()','primary')+btn('⚙ 操控设置','settings()')+btn('我的强化','skills()')+btn('玩法','help()')+btn('换图重试','confirmEnd(false)')+btn('返回首页','confirmEnd(true)'))}
 function confirmEnd(end){dialog('<h1>'+(end?'结束冒险？':'更换地图？')+'</h1><p>'+(end?'本次冒险的强化和金币会重置':'保留此前关卡的强化与金币，重新开始本关')+'</p>'+btn('继续游戏','resume()','primary')+btn('确定',end?'home()':'retry()'))}
-function mob(k,type){let h=type===3?Math.min(12,3+Math.floor(s.n/5)):1;return {k,type,h,max:h,wait:1+Math.random(),charge:3,immune:0}}
+function mob(k,type){let h=type===3?Math.min(8,3+Math.floor(Math.max(0,s.n-5)/6)):1;return {k,type,h,max:h,wait:1.3+Math.random()*.5,charge:4.2,immune:0}}
+function mobKind(i){if(s.m===4&&!i)return 3;if(s.m===3)return 0;if(s.n>=12&&i===1)return 4;if(s.n>=7&&i%3===2)return 2;if(s.n>=3&&i%2===0)return 1;return 0}
+function mobPace(type){return Math.max(.44,[1.1,.96,.78,.82,.7][type]*Math.max(.78,1-Math.max(0,s.n-4)*.01))}
 function start(n,test=false,b=cards.map(()=>0),coins=0,score=0){
 if(test&&n>=5&&!b.some(Boolean)){b[0]=1;b[1]=1;b[2]=1}
 active=true;let m=(n-1)%5;
-s={n,m,test,b,coins,score,base:[coins,score],theme:Math.floor((n-1)/5)%6,h:3+b[2],shield:b[4],speed:1+b[3],power:2+b[1],cap:1+b[0],p:12,face:1,slide:0,wait:0,inv:1.4,cd:0,freeze:0,age:0,time:m===3?Math.min(85,30+Math.floor(n*1.5)):Math.max(85,140-2*n)+15*b[8],need:Math.min(6,(m===0?2:3)+Math.floor(n/5)),got:0,team:0,e:30,spawn:6,chain:0,combo:0,bombs:[],fire:[],loot:[]};
+s={n,m,test,b,coins,score,base:[coins,score],theme:Math.floor((n-1)/5)%6,h:3+b[2],shield:b[4],speed:1+b[3],power:2+b[1],cap:1+b[0],p:12,face:1,slide:0,wait:0,inv:1.6,cd:0,freeze:0,age:0,time:m===3?Math.min(70,38+Math.floor(n)):Math.max(125,180-n)+15*b[8],need:Math.min(5,2+Math.floor(Math.max(0,n-1)/6)),got:0,team:0,e:30,spawn:8,chain:0,combo:0,bombs:[],fire:[],loot:[]};
 if(!test){best=Math.max(best,n);try{localStorage.boomV5best=best}catch{}}
 path=[];fx=[];motion=null;generate();resume();toast(modes[m]);tone();hud()
 }
@@ -105,24 +107,25 @@ function corner(k){return Y(k)>=H-3&&(X(k)<=3||X(k)>=7)}
 function generate(){
 layout(true);
 let safe=[12,13,14,23,24,25,34,35,36,exitCell,exitCell-11];
-for(;;){
+for(let guard=0;guard<40;guard++){
 let a=s.a=Array.from({length:H*11},(_,i)=>+(!X(i)||!Y(i)||X(i)===10||Y(i)===H-1||corner(i))),cells=mix(a.map((_,i)=>i).filter(k=>!a[k]&&!safe.includes(k)));
 function ok(skip=[]){let q=new Set([12]);for(let k of q)for(let d of D)if(!a[k+d]&&!skip.includes(k+d))q.add(k+d);return a.every((v,i)=>v||skip.includes(i)||q.has(i))}
-let w=0;for(let k of cells){a[k]=1;if(!ok())a[k]=0;else if(++w>=11+Math.max(0,H-12)+Math.min(9,Math.floor(s.n/3)))break}
+let w=0,wallCap=4+Math.max(0,H-15)+Math.min(8,Math.floor((s.n-1)/2));for(let k of cells){a[k]=1;if(!ok())a[k]=0;else if(++w>=wallCap)break}
 let pool=mix(cells.filter(k=>!a[k])),ms=s.ms=[],reserved=[];
-for(let k of pool){if(dist(12,k)<8||ms.some(m=>dist(k,m.k)<2))continue;let i=ms.length;ms.push(mob(k,s.m===4&&!i?3:s.n>=11&&i%3===0?4:s.n>=5&&i%3===1?2:s.n>1&&i%2===0?1:0));reserved.push(k,k+D.find(d=>!a[k+d]));if(ms.length>=(s.m===3?2:Math.min(8,2+Math.floor(s.n/3))))break}
-if(ms.length<2)continue;
+let mobCap=s.m===3?1:Math.min(5,1+Math.floor((s.n-1)/4));
+for(let k of pool){if(dist(12,k)<(s.n<4?11:8)||ms.some(m=>dist(k,m.k)<3))continue;ms.push(mob(k,mobKind(ms.length)));reserved.push(k,k+D.find(d=>!a[k+d]));if(ms.length>=mobCap)break}
+if(!ms.length){if(guard<39)continue}
 pool=pool.filter(k=>!reserved.includes(k));let special=[];
 function tile(){let i=pool.findIndex(k=>ok([...special,k]));if(i<0)return -1;let k=pool.splice(i,1)[0];special.push(k);return k}
 s.port=s.n>=3?[tile(),tile()]:[];if(s.port.includes(-1))s.port=[];
 s.ice=s.n>=6?[tile(),tile(),tile()].filter(k=>k>0):[];
 s.jump=s.n>=11?[tile(),tile()].filter(k=>k>0):[];
 s.lava=s.n>=8?pool.splice(0,3):[];
-if(pool.length<s.need+5)continue;
-let boxes=pool.slice(0,Math.min(35,16+Math.max(0,H-12)+Math.floor(s.n*.7)));boxes.forEach(k=>a[k]=2);
-if(s.m<3){boxes.sort((u,v)=>dist(12,u)-dist(12,v));a[boxes.shift()]=3;mix(boxes).splice(0,s.need-1).forEach(k=>a[k]=3)}
+if(pool.length<s.need+5){if(guard<39)continue}
+let boxes=pool.slice(0,Math.min(24,8+Math.max(0,H-14)+Math.floor(s.n*.32)));boxes.forEach(k=>a[k]=2);
+if(s.m<3&&boxes.length){boxes.sort((u,v)=>dist(12,u)-dist(12,v));a[boxes.shift()]=3;mix(boxes).splice(0,Math.max(0,s.need-1)).forEach(k=>a[k]=3)}
 boxes.slice(-2).forEach(k=>a[k]=4);
-if(last!==a.join('')){last=a.join('');break}
+if(last!==a.join('')||guard===39){last=a.join('');break}
 }}
 function end(win){let stars=1+(s.h===3+s.b[2])+(s.m===3?s.h>=2:s.time>=40),reward=10+stars*5+(s.m===4?15:0);if(win){s.coins+=reward;s.score+=100+Math.ceil(Math.max(0,s.time))*5}
 tone(win?1000:120);dialog('<div class=art>'+(win?'🏆':'🥺')+'</div><h1>'+(win?'挑战成功！':'再试一次！')+'</h1><p>第 '+s.n+' 关 · '+modes[s.m]+'<br>'+(win?'⭐'.repeat(stars)+'<br>奖励 🪙 '+reward+' · 总积分 '+s.score:'重试会生成新地图，之前的强化会保留。')+'</p>'+btn(win?'选择强化':'换图重试',win?'choose()':'retry()','primary')+btn('返回首页','home()'))}
@@ -165,19 +168,19 @@ for(let k=12;k<=exitCell+4;k++)if(s.a[k]!==1&&src.some(q=>dist(k,q)<=r)){box(k);
 function ai(m,dt){
 m.wait-=dt;if(m.type===3){
 if(m.warn>0){m.warn-=dt;if(m.warn<=0)m.rushing=true;return}
-if(m.rushing){if(m.wait>0)return;let k=m.route.shift();if(free(k)&&!at(s.ms,k)){m.k=k;m.wait=.09;spark(k,'#ffab74')}else{m.rushing=false;m.wait=.9}return}
-if((m.charge-=dt)<=0){let ds=D.slice().sort((a,b)=>dist(m.k+a,s.p)-dist(m.k+b,s.p)),d=ds.find(d=>free(m.k+d));m.charge=Math.max(2.5,4.5-s.n*.07);if(d){m.route=[];for(let k=m.k+d;free(k);k+=d)m.route.push(k);m.warn=1;m.wait=0;toast('⚠️ 躲开红色冲撞路线');return}}}
-if(m.wait>0)return;m.wait=Math.max(.25,[.82,.8,.5,.65,.63][m.type]-Math.min(.34,s.n*.014));
+if(m.rushing){if(m.wait>0)return;let k=m.route.shift();if(free(k)&&!at(s.ms,k)){m.k=k;m.wait=.16;spark(k,'#ffab74')}else{m.rushing=false;m.wait=1.15}return}
+if((m.charge-=dt)<=0){let ds=D.slice().sort((a,b)=>dist(m.k+a,s.p)-dist(m.k+b,s.p)),d=ds.find(d=>free(m.k+d));m.charge=Math.max(3.4,5.6-s.n*.04);if(d){m.route=[];for(let k=m.k+d;free(k);k+=d)m.route.push(k);m.warn=1.4;m.wait=0;toast('⚠️ 躲开红色冲撞路线');return}}}
+if(m.wait>0)return;m.wait=mobPace(m.type);
 let opts=mix(D.map(d=>m.k+d).filter(k=>free(k)&&!at(s.ms,k)));if(!opts.length)return;
 if(m.type===4){let q=[s.p],cost={[s.p]:0};for(let k of q)for(let d of D)if(free(k+d)&&cost[k+d]==null){cost[k+d]=cost[k]+1;q.push(k+d)}opts.sort((a,b)=>(cost[a]??99)-(cost[b]??99))}
-else if(m.type%2&&Math.random()<.75)opts.sort((a,b)=>dist(a,s.p)-dist(b,s.p));m.k=opts[0]}
+else if(m.type%2&&Math.random()<Math.min(.72,.22+s.n*.022))opts.sort((a,b)=>dist(a,s.p)-dist(b,s.p));m.k=opts[0]}
 function tick(dt){
 s.age+=dt;for(let k of ['time','inv','cd','freeze','wait','chain','spawn'])s[k]-=dt;
 if((notice-=dt)<=0)$('toast').textContent='';
 if(s.time<=0)return end(s.m===3);
 advance(dt);if(!run)return;
 s.fire=s.fire.filter(f=>(f.t-=dt)>0);for(let b of [...s.bombs])if((b.t-=dt)<=0)explode(b);
-if(s.m===3&&s.spawn<=0&&s.ms.length<10){let k=mix(s.a.map((_,i)=>i).filter(k=>free(k)&&dist(k,s.p)>5&&!at(s.ms,k)))[0];if(k)s.ms.push(mob(k,Math.random()<.5?1:2));s.spawn=Math.max(2.6,6-s.age*.06)}
+if(s.m===3&&s.spawn<=0&&s.ms.length<Math.min(5,2+Math.floor(s.n/9))){let k=mix(s.a.map((_,i)=>i).filter(k=>free(k)&&dist(k,s.p)>6&&!at(s.ms,k)))[0];if(k)s.ms.push(mob(k,s.n<8||Math.random()<.65?0:s.n<14?1:2));s.spawn=Math.max(3.8,8.5-s.age*.028)}
 for(let m of [...s.ms]){m.immune-=dt;if(at(s.fire,m.k))hit(m);if(!s.ms.includes(m))continue;if(s.freeze<=0)ai(m,dt);if(at(s.fire,m.k))hit(m)}
 contact();if(!run)return;
 if(s.m===4&&!s.ms.some(m=>m.type===3)||s.m<3&&done()&&s.p===exitCell)return end(true);
