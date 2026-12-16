@@ -76,7 +76,7 @@ function btn(label,fn,style='link'){return '<button class="'+style+'" onclick="'
 function resume(){run=true;$('mask').hidden=true}
 function home(){active=false;dialog('<span class=tag>随机岛屿 · 五种玩法</span><div class=art><b>🐥</b>🦝<b>💎</b></div><h1>爆爆狸大冒险</h1><h3>奇幻岛屿 · V7</h3><p>寻找宝藏、护送小鸡、挑战魔王！<br>每次出发，都会遇到一座新的岛屿。</p><div class=strip><div>🎲<small>随机地图</small></div><div>🃏<small>自由成长</small></div><div>👑<small>无限冒险</small></div></div>'+btn('开始冒险 ▶','start(1)','primary')+btn('⚙ 操控','settings()')+btn('📖 玩法','help()')+btn('🗺️ 模式体验','tests()')+'<small>🏆 最高到达第 '+best+' 关</small>')}
 function tests(){dialog('<h1>选择玩法</h1>'+modes.map((m,i)=>btn(m+'<small>'+desc[i]+'</small>','start('+(i+1)+',true)','pick')).join('')+btn('体验第 15 关','start(15,true)')+btn('返回','home()'))}
-function help(){dialog('<h1>冒险手册</h1><p style="text-align:left">🕹 按住摇杆推向哪边，就连续往哪边走，松手停下<br>手指在左下大片区域都能拖动，快速改向会马上转向<br>⚙ 暂停菜单可切换左右手、调整摇杆死区<br>💣 放弹两秒后爆炸，橙色区域需避让<br>🐥 炸开标记木箱，走近收集小鸡或宝石<br>🌈 能量满后释放小鸡军团范围攻击<br>⚡ 向前冲刺两格，短暂无敌<br>🌀 紫色传送门可以双向穿越<br>🧊 冰面会滑行，蘑菇可以向前弹跳<br>🌋 岩浆变红时请避开<br>🎁 金色宝箱可获得护盾或冰冻道具</p>'+btn('知道啦',active?'resume()':'home()','primary'))}
+function help(){dialog('<h1>冒险手册</h1><p style="text-align:left">🕹 把摇杆推到边上才迈步，一步一步走，落地后才会转向<br>松手会把当前这一步走完再停下<br>⚙ 暂停菜单可切换左右手、调整摇杆死区<br>💣 放弹两秒后爆炸，橙色区域需避让<br>🐥 炸开标记木箱，走近收集小鸡或宝石<br>🌈 能量满后释放小鸡军团范围攻击<br>⚡ 向前冲刺两格，短暂无敌<br>🌀 紫色传送门可以双向穿越<br>🧊 冰面会滑行，蘑菇可以向前弹跳<br>🌋 岩浆变红时请避开<br>🎁 金色宝箱可获得护盾或冰冻道具</p>'+btn('知道啦',active?'resume()':'home()','primary'))}
 function skills(){dialog('<h1>我的强化</h1><p>'+(cards.map((c,i)=>s.b[i]?c+' × '+s.b[i]:'').filter(Boolean).join('<br>')||'通关后可选择强化')+'</p>'+btn('继续冒险','resume()','primary'))}
 function pauseGame(){if(run)dialog('<div class=art>😴</div><h1>冒险暂停</h1><p>'+desc[s.m]+'</p>'+btn('继续冒险','resume()','primary')+btn('⚙ 操控设置','settings()')+btn('我的强化','skills()')+btn('玩法','help()')+btn('换图重试','confirmEnd(false)')+btn('返回首页','confirmEnd(true)'))}
 function confirmEnd(end){dialog('<h1>'+(end?'结束冒险？':'更换地图？')+'</h1><p>'+(end?'本次冒险的强化和金币会重置':'保留此前关卡的强化与金币，重新开始本关')+'</p>'+btn('继续游戏','resume()','primary')+btn('确定',end?'home()':'retry()'))}
@@ -145,11 +145,13 @@ if(s.m===2&&s.p===12&&s.team){s.got+=s.team;s.score+=120*s.team;s.team=0;toast('
 function hurt(){if(!run||s.inv>0)return;s.inv=1.9;tone(150);spark(s.p,'#ff7373');if(s.shield){s.shield--;toast('护盾生效')}else if(--s.h<=0)end(false);else toast('受伤了，短暂无敌')}
 function hot(k){return s.lava.includes(k)&&(s.age+k)%4>=3}
 function contact(){if(at(s.fire,s.p)||at(s.ms,s.p)||hot(s.p)&&!s.b[10])hurt()}
-function stepDur(){return Math.max(.18,.32*Math.pow(.92,s.speed-1))}
+function stepDur(){return Math.max(.24,.46*Math.pow(.94,s.speed-1))}
 function resolve(d){let k=s.p+d;if(!free(k))return null;if(s.port.includes(k)){let z=s.port.find(j=>j!==k);if(free(z))return {to:z,kind:'port'}}if(s.jump.includes(k)&&free(k+2*d)&&dist(k,k+2*d)===2)return {to:k+2*d,kind:'jump'};return {to:k,kind:'walk'}}
-function arrive(to,d,kind){s.face=d;path.unshift(s.p);path.length=Math.min(path.length,12);if(kind==='port'){s.inv=Math.max(.5,s.inv);tone(1080)}else if(kind==='jump')tone(1100);s.slide=kind==='walk'&&s.ice.includes(to)&&!s.b[9]?d:0;s.p=to;collect();contact()}
+function arrive(to,d,kind){s.face=d;path.unshift(s.p);path.length=Math.min(path.length,12);if(kind==='port'){s.inv=Math.max(.5,s.inv);tone(1080)}else if(kind==='jump')tone(1100);s.slide=kind==='walk'&&s.ice.includes(to)&&!s.b[9]?d:0;s.p=to;collect();contact();if(kind==='walk'&&!s.slide)s.wait=Math.max(s.wait,.12)}
 function startMotion(d){if(!d||motion)return false;if(!s.slide&&!free(s.p+d)&&s.age<turnUntil&&previous&&free(s.p+previous)&&free(s.p+previous+d))d=previous;let r=resolve(d);if(!r)return false;s.face=d;previous=d;motion={d,from:s.p,to:r.to,kind:r.kind,t:0,dur:s.slide?.14:r.kind==='port'?.06:r.kind==='jump'?stepDur()*1.12:stepDur()};return true}
 function visPos(){if(!motion)return [x(s.p),y(s.p)];let u=Math.min(1,motion.t/motion.dur),e=u*u*(3-2*u);if(motion.kind==='port')return u<.5?[x(motion.from),y(motion.from)]:[x(motion.to),y(motion.to)];let ax=x(motion.from),ay=y(motion.from),bx=x(motion.to),by=y(motion.to);return [ax+(bx-ax)*e,ay+(by-ay)*e-(motion.kind==='jump'?Math.sin(u*Math.PI)*26:0)]}
+function heroPose(){if(!motion||motion.kind==='port')return {u:0,bob:Math.sin(s.age*2.2)*1.4,lift:0,lean:0};let u=Math.min(1,motion.t/Math.max(.001,motion.dur));if(motion.kind==='jump')return {u,bob:-30*Math.sin(u*Math.PI),lift:1,lean:.2};if(motion.visual)return {u,bob:-2,lift:.3,lean:.65};let lift=Math.sin(u*Math.PI);return {u,bob:-13*lift,lift,lean:lift}}
+function drawHero(px,py){let pose=heroPose(),face=motion&&motion.d?motion.d:(s.face||11),dx=Math.abs(face)===1?face:0,dy=face===11?1:face===-11?-1:0;if(!dx&&!dy)dy=1;let sideX=-dy;g.fillStyle='#10281855';g.beginPath();g.ellipse(px,py+24,15-pose.lift*2,5.5,0,0,7);g.fill();let bx=px+dx*pose.lean*3,by=py+pose.bob;if(s.inv>0||s.shield){g.strokeStyle='#fff5a2';g.lineWidth=4;g.beginPath();g.arc(bx,by-6,34,0,7);g.stroke()}g.save();g.translate(bx,by);g.rotate(dx*pose.lean*.34+dy*pose.lean*.14);g.strokeStyle='#c56a28';g.lineWidth=5.5;g.lineCap='round';let back=-14*(1-pose.u),front=-6+24*pose.u;function limb(along,side,up){let x0=side*sideX*6,y0=8,x1=x0+dx*along,y1=20+dy*along-up;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.fillStyle='#f3c7a2';g.beginPath();g.ellipse(x1,y1,4.6,3.1,0,0,7);g.fill()}limb(back,-1,0);limb(front,1,pose.lift*11);g.save();g.scale(dx<0?-1.04:1.04,1-(1-pose.lift)*.08);rect(-15,1,30,20,9,'#f49133');text('🦝',0,-13,50);rect(-16,12,32,6,3,'#f64e42');if(dx>=0)dot(7,15,4,'#ffea81');g.restore();g.restore()}
 function advance(dt){if(motion){motion.t+=dt;if(motion.t<motion.dur)return;let m=motion;motion=null;if(!m.visual)arrive(m.to,m.d,m.kind);if(!run)return}if(s.wait>0)return;let d=s.slide||held;if(!d)return;if(!startMotion(d)){s.slide=0;s.wait=.045}}
 function dash(){if(!run||s.cd>0||motion?.visual)return;if(motion)motion=null;let d=held||s.face;if(!resolve(d))return toast('前方有障碍');s.inv=Math.max(.65,s.inv);s.cd=5-s.b[5];let from=s.p;for(let i=0;i<2;i++){let r=resolve(d);if(!r)break;spark(s.p,'#acecff');arrive(r.to,d,r.kind)}motion={d,from,to:s.p,kind:'dash',t:0,dur:.12,visual:true};tone(990)}
 function blast(b){let arr=[b.k];for(let d of D)for(let i=1;i<=b.r;i++){let k=b.k+i*d;if(s.a[k]===1)break;arr.push(k);if(s.a[k])break}return arr}
@@ -213,31 +215,29 @@ let a=x(m.k),b=y(m.k)+3*Math.sin(t*6+m.k);rect(a-26,b-18,52,46,18,'#483754');rec
 for(let j of [-1,1]){dot(a+j*19,b-21,7,'#574163');dot(a+j*10,b-5,8,'white');dot(a+j*10,b-4,4,'#33223f')}
 text(m.immune>0?'×':'︶',a,b+10,15,'#482d48');if(m.type===3){text('👑',a,b-31,31);rect(a-25,b+28,50*m.h/m.max,6,3,'#fc657c')}if(s.freeze>0)text('❄️',a+19,b-21,24)}
 path.slice(0,s.team).forEach((k,i)=>text('🐥',x(k),y(k)+Math.sin(t*10+i)*4,35));
-let vis=visPos(),a=vis[0],b=vis[1]+Math.sin(t*6)*2;if(s.inv>0||s.shield){g.strokeStyle='#fff5a2';g.lineWidth=4;g.beginPath();g.arc(a,b,35,0,7);g.stroke()}
-rect(a-18,b+5,36,24,9,'#f49133');text('🦝',a,b-6,56);rect(a-20,b+14,40,6,3,'#f64e42');dot(a+6,b+17,5,'#ffea81');
+let vis=visPos();drawHero(vis[0],vis[1]);
 for(let f of fx)if(f.label)text(f.label,f.x,f.y,22);else dot(f.x,f.y,Math.min(5,f.t*20),f.c)
 }
 let motion=null,pref={left:false,dead:10,vibe:true},ox,oy,previous=0,turnUntil=0;
 try{Object.assign(pref,JSON.parse(localStorage.boomControls||'{}'))}catch{}
 function apply(){document.querySelector('footer').classList.toggle('flip',pref.left);try{localStorage.boomControls=JSON.stringify(pref)}catch{}}
 apply()
-function settings(){dialog('<h1>操控设置</h1><p>摇杆推向哪边，角色就往哪边走。死区越小，轻推就越容易起步。</p>'+btn('摇杆位置　'+(pref.left?'右手':'左手'),'pref.left=!pref.left;apply();settings()','pick')+btn('摇杆死区　'+({6:'小',10:'标准',16:'大'})[pref.dead],'pref.dead=pref.dead===6?10:pref.dead===10?16:6;apply();settings()','pick')+btn('触感反馈　'+(pref.vibe?'开启':'关闭')+'<small>需设备支持振动</small>','pref.vibe=!pref.vibe;apply();settings()','pick')+btn('完成',active?'resume()':'home()','primary'))}
+function settings(){dialog('<h1>操控设置</h1><p>摇杆推到边缘才抬脚。走完这一步，落地后才会转向。</p>'+btn('摇杆位置　'+(pref.left?'右手':'左手'),'pref.left=!pref.left;apply();settings()','pick')+btn('摇杆死区　'+({6:'小',10:'标准',16:'大'})[pref.dead],'pref.dead=pref.dead===6?10:pref.dead===10?16:6;apply();settings()','pick')+btn('触感反馈　'+(pref.vibe?'开启':'关闭')+'<small>需设备支持振动</small>','pref.vibe=!pref.vibe;apply();settings()','pick')+btn('完成',active?'resume()':'home()','primary'))}
 function vibrate(){if(pref.vibe)try{navigator.vibrate?.(12)}catch{}}
 function release(){previous=turnUntil=0;pad.removeAttribute('style');pad.classList.remove('moving');document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'));ptr=null;held=0;$('knob').style.transform='none'}
 function press(d){
 if(!run||held===d)return;
-turnUntil=held&&d&&Math.abs(d)!==Math.abs(held)?s.age+.16:0;
-held=d;if(d)s.face=d;
-if(motion&&!motion.visual&&d&&d!==motion.d&&!s.slide&&motion.t<motion.dur*.16)motion=null;
-if(d&&!motion&&!s.slide&&s.wait<=0&&!startMotion(d))s.wait=.04
+turnUntil=held&&d&&Math.abs(d)!==Math.abs(held)?s.age+.24:0;
+held=d;
+if(d&&!motion&&!s.slide&&s.wait<=0&&!startMotion(d))s.wait=.05
 }
-let pad=$('pad'),zone=$('zone'),deadFrac={6:.34,10:.5,16:.64};
+let pad=$('pad'),zone=$('zone'),deadFrac={6:.62,10:.8,16:.9};
 function steer(e){
 if(e.pointerId!==ptr||!run)return;
-let a=e.clientX-ox,b=e.clientY-oy,len=Math.hypot(a,b),radius=pad.offsetWidth*.42,z=Math.min(1,radius/(len||1));
+let a=e.clientX-ox,b=e.clientY-oy,len=Math.hypot(a,b),radius=pad.offsetWidth*.5,z=Math.min(1,radius/(len||1));
 $('knob').style.transform='translate('+(a*z)+'px,'+(b*z)+'px)';
-if(len<(deadFrac[pref.dead]||.5)*radius){press(0);return}
-let h=Math.abs(a),v=Math.abs(b),bias=1.7,horizontal=held?(Math.abs(held)===1?h*bias>=v:h>v*bias):h>=v;
+if(len<(deadFrac[pref.dead]||.8)*radius){press(0);return}
+let h=Math.abs(a),v=Math.abs(b),bias=2.4,horizontal=held?(Math.abs(held)===1?h*bias>=v:h>v*bias):h>=v;
 let dir=horizontal?Math.sign(a):Math.sign(b)*11;
 if(!dir)dir=horizontal?Math.sign(b)*11:Math.sign(a);
 press(dir||0)
