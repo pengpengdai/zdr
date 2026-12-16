@@ -145,10 +145,10 @@ if(s.m===2&&s.p===12&&s.team){s.got+=s.team;s.score+=120*s.team;s.team=0;toast('
 function hurt(){if(!run||s.inv>0)return;s.inv=1.9;tone(150);spark(s.p,'#ff7373');if(s.shield){s.shield--;toast('护盾生效')}else if(--s.h<=0)end(false);else toast('受伤了，短暂无敌')}
 function hot(k){return s.lava.includes(k)&&(s.age+k)%4>=3}
 function contact(){if(at(s.fire,s.p)||at(s.ms,s.p)||hot(s.p)&&!s.b[10])hurt()}
-function stepDur(){return Math.max(.1,.17*Math.pow(.88,s.speed-1))}
+function stepDur(){return Math.max(.18,.32*Math.pow(.92,s.speed-1))}
 function resolve(d){let k=s.p+d;if(!free(k))return null;if(s.port.includes(k)){let z=s.port.find(j=>j!==k);if(free(z))return {to:z,kind:'port'}}if(s.jump.includes(k)&&free(k+2*d)&&dist(k,k+2*d)===2)return {to:k+2*d,kind:'jump'};return {to:k,kind:'walk'}}
 function arrive(to,d,kind){s.face=d;path.unshift(s.p);path.length=Math.min(path.length,12);if(kind==='port'){s.inv=Math.max(.5,s.inv);tone(1080)}else if(kind==='jump')tone(1100);s.slide=kind==='walk'&&s.ice.includes(to)&&!s.b[9]?d:0;s.p=to;collect();contact()}
-function startMotion(d){if(!d||motion)return false;if(!s.slide&&!free(s.p+d)&&s.age<turnUntil&&previous&&free(s.p+previous)&&free(s.p+previous+d))d=previous;let r=resolve(d);if(!r)return false;s.face=d;previous=d;motion={d,from:s.p,to:r.to,kind:r.kind,t:0,dur:s.slide?.078:r.kind==='port'?.06:r.kind==='jump'?stepDur()*1.12:stepDur()};return true}
+function startMotion(d){if(!d||motion)return false;if(!s.slide&&!free(s.p+d)&&s.age<turnUntil&&previous&&free(s.p+previous)&&free(s.p+previous+d))d=previous;let r=resolve(d);if(!r)return false;s.face=d;previous=d;motion={d,from:s.p,to:r.to,kind:r.kind,t:0,dur:s.slide?.14:r.kind==='port'?.06:r.kind==='jump'?stepDur()*1.12:stepDur()};return true}
 function visPos(){if(!motion)return [x(s.p),y(s.p)];let u=Math.min(1,motion.t/motion.dur),e=u*u*(3-2*u);if(motion.kind==='port')return u<.5?[x(motion.from),y(motion.from)]:[x(motion.to),y(motion.to)];let ax=x(motion.from),ay=y(motion.from),bx=x(motion.to),by=y(motion.to);return [ax+(bx-ax)*e,ay+(by-ay)*e-(motion.kind==='jump'?Math.sin(u*Math.PI)*26:0)]}
 function advance(dt){if(motion){motion.t+=dt;if(motion.t<motion.dur)return;let m=motion;motion=null;if(!m.visual)arrive(m.to,m.d,m.kind);if(!run)return}if(s.wait>0)return;let d=s.slide||held;if(!d)return;if(!startMotion(d)){s.slide=0;s.wait=.045}}
 function dash(){if(!run||s.cd>0||motion?.visual)return;if(motion)motion=null;let d=held||s.face;if(!resolve(d))return toast('前方有障碍');s.inv=Math.max(.65,s.inv);s.cd=5-s.b[5];let from=s.p;for(let i=0;i<2;i++){let r=resolve(d);if(!r)break;spark(s.p,'#acecff');arrive(r.to,d,r.kind)}motion={d,from,to:s.p,kind:'dash',t:0,dur:.12,visual:true};tone(990)}
@@ -228,16 +228,16 @@ function press(d){
 if(!run||held===d)return;
 turnUntil=held&&d&&Math.abs(d)!==Math.abs(held)?s.age+.16:0;
 held=d;if(d)s.face=d;
-if(motion&&!motion.visual&&d&&d!==motion.d&&!s.slide&&motion.t<motion.dur*.35)motion=null;
+if(motion&&!motion.visual&&d&&d!==motion.d&&!s.slide&&motion.t<motion.dur*.16)motion=null;
 if(d&&!motion&&!s.slide&&s.wait<=0&&!startMotion(d))s.wait=.04
 }
-let pad=$('pad'),zone=$('zone'),deadFrac={6:.12,10:.2,16:.32};
+let pad=$('pad'),zone=$('zone'),deadFrac={6:.34,10:.5,16:.64};
 function steer(e){
 if(e.pointerId!==ptr||!run)return;
-let a=e.clientX-ox,b=e.clientY-oy,len=Math.hypot(a,b),radius=pad.offsetWidth*.36,z=Math.min(1,radius/(len||1));
+let a=e.clientX-ox,b=e.clientY-oy,len=Math.hypot(a,b),radius=pad.offsetWidth*.42,z=Math.min(1,radius/(len||1));
 $('knob').style.transform='translate('+(a*z)+'px,'+(b*z)+'px)';
-if(len<(deadFrac[pref.dead]||.2)*radius){press(0);return}
-let h=Math.abs(a),v=Math.abs(b),bias=1.3,horizontal=held?(Math.abs(held)===1?h*bias>=v:h>v*bias):h>=v;
+if(len<(deadFrac[pref.dead]||.5)*radius){press(0);return}
+let h=Math.abs(a),v=Math.abs(b),bias=1.7,horizontal=held?(Math.abs(held)===1?h*bias>=v:h>v*bias):h>=v;
 let dir=horizontal?Math.sign(a):Math.sign(b)*11;
 if(!dir)dir=horizontal?Math.sign(b)*11:Math.sign(a);
 press(dir||0)
